@@ -1,0 +1,291 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array,longtable,tabularx,booktabs}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{pdflscape}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{tit}{HTML}{1F4E5F}
+\definecolor{sel}{HTML}{E3F1E8}
+\definecolor{cab}{HTML}{EEF3F5}
+\captionsetup{labelsep=period,font={it,small},justification=raggedright,singlelinecheck=false,skip=4pt}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parindent}{1.2em}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{8pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\pend}[1]{\textcolor{orange!70!black}{[#1]}}
+
+\begin{document}
+
+% ======================= PORTADA =======================
+\begin{titlepage}
+\centering
+{\large \pend{Universidad del Sur}\par}
+{\normalsize \pend{Doctorado en Sistemas Computacionales} \quad·\quad Seminario de Redes Neuronales\par}
+\vspace{2.2cm}
+{\large\color{tit} Actividad P2. Laboratorio experimental e innovación\par}
+\vspace{0.8cm}
+{\LARGE\bfseries\color{tit} Unidades locales frente a unidades globales:\\[2pt] una red de funciones de base radial para la predicción temprana del riesgo de reprobación\par}
+\vspace{0.8cm}
+{\large PoC v2.0 (continuación de P1 v1.0)\par}
+\vspace{2cm}
+\begin{tabular}{rl}
+\textbf{Equipo:} & \\[3pt]
+\textbf{Integrantes:} & Daniel G. Cantón-Puerto \\
+ & Agustín Armando Galindo Ozuna \\
+ & \pend{Eduardo Mendez Villuendas} \\[3pt]
+\textbf{Docente:} & \pend{Dr. Jose Alejandro Concha Uicab} \\[3pt]
+\textbf{Fecha:} & 20 de diciembre de 2026 \\[3pt]
+\textbf{Versión:} & 2.0 \\
+\end{tabular}
+\vfill
+{\small Datos 100\,\% sintéticos; sin datos personales ni confidenciales. Uso de IA generativa declarado en el Anexo E.\par}
+\end{titlepage}
+
+% ======================= 1 =======================
+\section{Continuidad de P1}
+
+P1 v1.0 planteó si una red neuronal no lineal predice la aprobación de un curso mejor que un modelo lineal, a partir de seis indicadores académicos y de hábitos de estudio de 3\,000 estudiantes sintéticos. Con una sola semilla, la MLP 6--32--16--1 obtuvo en validación un F1-score macro de 0.740, frente a 0.753 de la regresión logística, aunque con mayor AUC-ROC (0.831 frente a 0.817). La revisión de P1 dejó cinco hallazgos: faltaba medir la variabilidad entre semillas; el script de desarrollo había calculado métricas de prueba; no se controlaba el presupuesto de cómputo; se proponía ajustar el umbral en validación; y no se registraban tiempos ni entorno. Antes de experimentar se registraron los cambios de la Tabla~\ref{tab:cambios}.
+
+\begin{table}[H]
+\centering\small
+\caption{Cambios de protocolo registrados antes de experimentar (detalle en \texttt{bitacora.md}).}
+\label{tab:cambios}
+\begin{tabular}{|l|L{7.2cm}|L{6cm}|}
+\hline
+\rowcolor{cab}\textbf{ID} & \textbf{Cambio} & \textbf{Justificación} \\ \hline
+CP-01 & Cinco semillas de modelo (1--5); datos y particiones con semilla 42. & Medir la variabilidad por inicialización y orden de lotes. \\ \hline
+CP-02 & El código v2.0 separa la prueba y la descarta; no la evalúa. & Prueba reservada para P3. \\ \hline
+CP-03 & Nuevas condiciones RBF (C3 y C4) con 96 centros. & Intervención seleccionada (sección 2). \\ \hline
+CP-04 & Presupuesto común para las redes: Adam, $10^{-3}$, \emph{weight decay} $10^{-4}$, lote 64, 200 épocas, paciencia 15, un hilo. & Comparación justa y tiempos comparables. \\ \hline
+CP-05 & Se conserva la pregunta; se añade la sub-hipótesis H1-P2. & La pregunta ya trata de ``una red no lineal''. \\ \hline
+CP-06 & Umbral fijo en 0.5; su ajuste pasa a P3. & Ajustar y evaluar en el mismo conjunto sería optimista. \\ \hline
+CP-07 & Variabilidad: media $\pm$ DE y diferencias pareadas por semilla con IC 95\,\%. & Las semillas son el factor aleatorio. \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Protocolo vigente.} La pregunta, los datos (Ec.~1 de P1), la partición estratificada 70/15/15, el escalado ajustado solo con entrenamiento y la métrica principal (F1-score macro) no cambian. \textbf{Desviación declarada (D-01):} el script de ejemplo de P1 v1.0 imprimió métricas de prueba durante el desarrollo; ese valor no se usó para ninguna decisión y no se reporta. La prueba se evaluará una sola vez en P3.
+
+% ======================= 2 =======================
+\section{Fundamentos y matriz comparativa}
+
+Se compararon nueve paradigmas del temario (la matriz completa está en el Anexo A y en el archivo \texttt{matriz\_RNA.xlsx}). Pueden agruparse en cuatro familias. Las redes \emph{feedforward} supervisadas (perceptrón/MLP y RBF) aprenden una función de entrada a salida \cite{rumelhart1986,broomhead1988}. Las recurrentes conservan un estado interno para procesar secuencias \cite{elman1990,hochreiter1997}. Las redes basadas en energía (Hopfield y Boltzmann) almacenan patrones o distribuciones como mínimos de una función de energía \cite{hopfield1982,ackley1985}. Las competitivas (Kohonen, LVQ, contrapropagación y ART) representan los datos mediante prototipos o categorías \cite{kohonen1990,hechtnielsen1987,carpenter1987}.
+
+La selección se hizo con cinco criterios: (1) aprendizaje supervisado con salida probabilística; (2) aplicable a un vector tabular estático; (3) capaz de representar el efecto no monótono del sueño; (4) implementable en PyTorch con CPU ordinaria y el mismo presupuesto; y (5) contraste conceptual con la MLP de P1. Solo la MLP y la RBF cumplen los cinco. La recurrente queda fuera porque los datos no son secuenciales (su análisis se desarrolla en el ensayo individual). LVQ y contrapropagación cumplen 2--4 de los criterios, pero no producen una probabilidad de aprobación.
+
+\textbf{Mecanismo seleccionado: funciones de base radial.} Una MLP con ReLU forma su frontera combinando semiplanos que se extienden por todo el espacio de entrada: sus unidades son \emph{globales}. Una RBF responde solo cerca de cada centro: sus unidades son \emph{locales} \cite{moody1989,haykin2009}. El reto contiene precisamente un efecto local, la U invertida del sueño. La comparación original consiste en enfrentar ambos mecanismos con el mismo número exacto de parámetros y el mismo presupuesto de entrenamiento, y en separar qué aporta adaptar los centros respecto de fijarlos con k-means.
+
+% ======================= 3 =======================
+\section{Propuesta neuronal}
+
+La red RBF calcula, para una entrada estandarizada $\mathbf{x}\in\mathbb{R}^6$,
+\begin{equation}
+\phi_k(\mathbf{x}) = \exp\!\left(-\frac{\lVert \mathbf{x}-\mathbf{c}_k\rVert^2}{2\sigma_k^2}\right),\qquad
+P(\text{aprueba}\mid\mathbf{x}) = \sigma\!\Big(b + \sum_{k=1}^{K} w_k\,\phi_k(\mathbf{x})\Big),
+\label{eq:rbf}
+\end{equation}
+con $K = 96$ centros. Los centros $\mathbf{c}_k$ se inicializan con k-means sobre el conjunto de entrenamiento. Cada ancho $\sigma_k$ es la distancia media de su centro a los dos centros más cercanos, una heurística de vecinos derivada de Moody y Darken \cite{moody1989}. Con $K=96$ el número de parámetros es $6\cdot 96 + 96 + 96 + 1 = 769$, idéntico al de la MLP de P1. Se prueban dos variantes:
+
+\begin{itemize}
+  \item \textbf{C3, RBF de centros fijos:} esquema clásico de dos etapas \cite{broomhead1988}. Los centros y los anchos quedan fijos y solo se entrenan $w$ y $b$ (97 parámetros entrenables).
+  \item \textbf{C4, RBF adaptativa:} centros, anchos (en escala logarítmica) y pesos de salida se ajustan juntos por gradiente (769 parámetros entrenables).
+\end{itemize}
+
+\textbf{Diferencia frente a la base.} La MLP aprende rasgos globales con dos capas ReLU. La RBF aproxima la función de riesgo como una suma de ``protuberancias'' gaussianas alrededor de perfiles típicos de estudiantes, y cada centro puede leerse como un perfil prototípico.
+
+\textbf{Hipótesis de P2.} \emph{H1-P2:} con igual presupuesto de parámetros y de entrenamiento, la RBF adaptativa (C4) obtiene en validación un F1-score macro medio (5 semillas) superior al de la MLP (C2). \emph{H0-P2:} no hay una diferencia relevante, es decir, el IC 95\,\% de la diferencia pareada incluye el cero. Las hipótesis H1 y H0 de P1 (red no lineal frente a modelo lineal) siguen vigentes.
+
+% ======================= 4 =======================
+\section{Metodología}
+
+\begin{table}[H]
+\centering\small
+\caption{Condiciones experimentales. Todas usan los mismos datos, particiones, escalado, métricas y umbral (0.5).}
+\label{tab:condiciones}
+\begin{tabular}{|l|L{4.3cm}|c|L{6.4cm}|}
+\hline
+\rowcolor{cab}\textbf{ID} & \textbf{Modelo} & \textbf{Parám. entren.} & \textbf{Qué se entrena y cómo} \\ \hline
+C1 & Regresión logística & 7 & L2 ($C=1$), L-BFGS; determinista. \\ \hline
+C2 & MLP 6--32--16--1 (P1) & 769 & Todos los pesos; ReLU, \emph{dropout} 0.2. \\ \hline
+C3 & RBF, 96 centros fijos & 97 & Solo la salida; centros por k-means. \\ \hline
+C4 & RBF adaptativa, 96 centros & 769 & Centros, anchos y salida; inicio por k-means. \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Controles.} Los datos, las particiones y el escalado son idénticos a P1 (semilla 42). C2, C3 y C4 comparten el bucle de entrenamiento, la pérdida (entropía cruzada binaria), el optimizador Adam \cite{kingma2015} con tasa de $10^{-3}$ y \emph{weight decay} de $10^{-4}$, el tamaño de lote (64), el máximo de 200 épocas y la parada temprana con paciencia de 15 épocas sobre la pérdida de validación. Se conserva el estado con menor pérdida.
+
+\textbf{Diferencias de entrenamiento declaradas.} C1 no usa épocas, sino un optimizador de segundo orden (se registran sus iteraciones). En C3 y C4, el tiempo de k-means (4 reinicios) se suma al tiempo de entrenamiento. C3 optimiza 97 parámetros y C4, 769. No se ajustaron hiperparámetros por condición: todas usan los valores de P1, para no dar a ninguna un presupuesto de búsqueda mayor.
+
+\textbf{Semillas y variabilidad.} Cada red se entrena con las semillas 1 a 5, que controlan la inicialización, el orden de los lotes, el \emph{dropout} y k-means. Se reporta la media $\pm$ DE y la diferencia pareada por semilla frente a C2, con un IC 95\,\% $t$ de Student ($n=5$), siguiendo la recomendación de informar la varianza entre ejecuciones \cite{bouthillier2021}.
+
+\textbf{Recursos.} Python 3.13, PyTorch 2.15, scikit-learn 1.9 y NumPy 2.5 sobre CPU x86-64 de 2 núcleos, sin GPU, con PyTorch limitado a un hilo. Las 20 ejecuciones tardan entre 70 y 82 s en total. Una segunda corrida completa reprodujo exactamente todas las métricas; solo variaron los tiempos.
+
+% ======================= 5 =======================
+\section{Resultados preliminares}
+
+Todos los resultados son de \textbf{validación} ($n=450$). No hubo fallos numéricos en ninguna de las 20 ejecuciones.
+
+\begin{table}[H]
+\centering\small
+\caption{Resultados de validación: media $\pm$ DE de 5 semillas (umbral 0.5). FA = falsas alarmas (señalados que aprueban); ND = estudiantes en riesgo no detectados.}
+\label{tab:resultados}
+\begin{tabular}{|l|c|c|c|c|c|c|c|}
+\hline
+\rowcolor{cab}\textbf{Cond.} & \textbf{F1 macro} & \textbf{AUC-ROC} & \textbf{PR-AUC rep.} & \textbf{FA} & \textbf{ND} & \textbf{Épocas} & \textbf{Tiempo (s)} \\ \hline
+C1 LR & $0.753 \pm 0.000$ & 0.817 & 0.808 & 54.0 & 57.0 & 6 it. & 0.002 \\ \hline
+C2 MLP & $0.745 \pm 0.006$ & 0.832 & 0.830 & 63.4 & 51.2 & 59.8 & $2.0 \pm 0.9$ \\ \hline
+C3 RBF fija & $0.739 \pm 0.003$ & 0.819 & 0.805 & 61.4 & 56.2 & 200.0 & $5.2 \pm 0.1$ \\ \hline
+C4 RBF adapt. & $0.741 \pm 0.002$ & 0.827 & 0.819 & 58.4 & 58.2 & 198.6 & $7.0 \pm 0.1$ \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\textwidth]{../figuras/fig1_metricas_por_condicion.png}
+\caption{F1-score macro y AUC-ROC por condición. Cada punto pequeño es una semilla.}
+\label{fig:metricas}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Diferencias pareadas por semilla frente a C2 (MLP), con IC 95\,\% ($n = 5$).}
+\label{tab:dif}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\rowcolor{cab}\textbf{Comparación} & \textbf{$\Delta$ F1 macro [IC 95\,\%]} & \textbf{$\Delta$ AUC-ROC [IC 95\,\%]} & \textbf{Semillas con $\Delta$F1 $>0$} \\ \hline
+C1 $-$ C2 & $+0.008$ [$+0.000$, $+0.016$] & $-0.015$ [$-0.016$, $-0.015$] & 5 de 5 \\ \hline
+C3 $-$ C2 & $-0.007$ [$-0.017$, $+0.004$] & $-0.014$ [$-0.014$, $-0.013$] & 1 de 5 \\ \hline
+C4 $-$ C2 & $-0.004$ [$-0.014$, $+0.006$] & $-0.005$ [$-0.006$, $-0.005$] & 1 de 5 \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Lectura de las tablas.} Ninguna RBF supera a la MLP en F1 macro. Para C4, el IC de la diferencia incluye el cero, así que \textbf{no se rechaza H0-P2}. En AUC-ROC la MLP ordena mejor a los estudiantes por riesgo que todas las demás condiciones, con intervalos estrechos que excluyen el cero. La regresión logística supera a la MLP en F1 macro en las 5 semillas; el límite inferior de su intervalo es apenas $+0.0002$. Con umbral 0.5, el modelo lineal sigue siendo el más preciso, aunque es el que peor ordena por riesgo.
+
+\textbf{Variabilidad.} La MLP es la condición más sensible a la semilla (DE 0.006; rango de 0.735 a 0.753), y su número de épocas varía entre 41 y 108. C4 es la más estable (DE 0.002; 4 de 5 semillas con F1 idéntico), porque k-means converge a centros casi iguales.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{../figuras/fig2_respuesta_sueno.png}
+\caption{Probabilidad estimada de aprobar en función de las horas de sueño, con las demás variables en su media (promedio de 5 semillas), frente a la función verdadera del generador.}
+\label{fig:sueno}
+\end{figure}
+
+\textbf{Bitácora (resumen).} Se hicieron 20 entrenamientos más una réplica completa (E-02) y la ejecución del notebook (E-04), con resultados idénticos. Se registraron dos hallazgos. El primero (D-02): las RBF agotaron las 200 épocas en 9 de 10 corridas, sin que se activara la parada temprana (Figura~\ref{fig:curvas}). El segundo (D-05): solo el 1.1\,\% de los estudiantes de entrenamiento duerme más de 9 horas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{../figuras/fig3_curvas_validacion.png}
+\caption{Pérdida de validación por época (semilla 1). La MLP se detiene en la época 55; las RBF llegan al tope de 200 épocas.}
+\label{fig:curvas}
+\end{figure}
+
+% ======================= 6 =======================
+\section{Discusión}
+
+\textbf{Interpretación.} La hipótesis de que las unidades locales capturarían mejor el efecto del sueño no se confirmó. La Figura~\ref{fig:sueno} muestra la razón. La MLP reproduce casi exactamente la subida de la U invertida y su máximo cerca de 7.5 horas. La RBF de centros fijos sobreestima el máximo (0.80 frente a 0.66), y la adaptativa lo desplaza hacia las 8 horas. Con 96 centros en un espacio de 6 dimensiones, cada gaussiana cubre una región pequeña y poco poblada. La función de riesgo tiene una parte global casi lineal (promedio previo, asistencia, tareas), que la MLP representa con pocos semiplanos y que la RBF debe ``teselar'' con muchas gaussianas. Este resultado concuerda con la advertencia clásica de que las RBF escalan mal con la dimensión \cite{haykin2009}.
+
+\textbf{Errores.} Las condiciones no difieren tanto en cuántos errores cometen como en qué tipo de error cometen. La MLP detecta más estudiantes en riesgo (51 no detectados, frente a 57 del modelo lineal), a cambio de unas 9 falsas alarmas más. Para un servicio de tutorías, esa diferencia importa más que 0.008 puntos de F1. Que el modelo lineal gane en F1 y pierda en AUC indica que el umbral de 0.5 no está calibrado igual para todos los modelos. Ajustarlo es la primera tarea de P3.
+
+\textbf{Límites.} (1) Bajo el presupuesto común las RBF no convergieron, de modo que la comparación mide la eficiencia con ese presupuesto y no el desempeño asintótico de las RBF. (2) Ningún modelo reproduce la caída de la probabilidad con más de 9 horas de sueño, porque casi no hay datos en ese extremo. Es un límite de extrapolación, no de la arquitectura. (3) Con cinco semillas los intervalos son amplios, y el de C1 frente a C2 queda en el borde del cero. (4) Las conclusiones valen para el generador sintético, no para estudiantes reales.
+
+\textbf{Hipótesis pendientes de validación.} H1-P2 no se sostiene en validación. Para H1 de P1 (red no lineal frente a lineal) la evidencia es mixta: la red gana en ordenamiento (AUC) y pierde en F1 con umbral 0.5. Antes de P3 quedan pendientes: (a) fijar el umbral con validación cruzada \emph{dentro} del entrenamiento; (b) una prueba opcional de sensibilidad con más épocas o mayor tasa de aprendizaje para la RBF, declarada como cambio de protocolo; y (c) congelar los modelos y evaluar una sola vez en el conjunto de prueba.
+
+% ======================= 7 =======================
+\section{Referencias y anexos}
+
+{\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1pt}
+\bibitem{ackley1985} D. H. Ackley, G. E. Hinton y T. J. Sejnowski, ``A learning algorithm for Boltzmann machines,'' \emph{Cognitive Science}, vol.~9, no.~1, pp.~147--169, 1985.
+\bibitem{bouthillier2021} X. Bouthillier et al., ``Accounting for variance in machine learning benchmarks,'' en \emph{Proc. Machine Learning and Systems (MLSys)}, vol.~3, 2021.
+\bibitem{broomhead1988} D. S. Broomhead y D. Lowe, ``Multivariable functional interpolation and adaptive networks,'' \emph{Complex Systems}, vol.~2, pp.~321--355, 1988.
+\bibitem{carpenter1987} G. A. Carpenter y S. Grossberg, ``A massively parallel architecture for a self-organizing neural pattern recognition machine,'' \emph{Computer Vision, Graphics, and Image Processing}, vol.~37, no.~1, pp.~54--115, 1987.
+\bibitem{elman1990} J. L. Elman, ``Finding structure in time,'' \emph{Cognitive Science}, vol.~14, no.~2, pp.~179--211, 1990.
+\bibitem{haykin2009} S. Haykin, \emph{Neural Networks and Learning Machines}, 3.ª ed. Upper Saddle River, NJ: Pearson, 2009.
+\bibitem{hechtnielsen1987} R. Hecht-Nielsen, ``Counterpropagation networks,'' \emph{Applied Optics}, vol.~26, no.~23, pp.~4979--4984, 1987.
+\bibitem{hochreiter1997} S. Hochreiter y J. Schmidhuber, ``Long short-term memory,'' \emph{Neural Computation}, vol.~9, no.~8, pp.~1735--1780, 1997.
+\bibitem{hopfield1982} J. J. Hopfield, ``Neural networks and physical systems with emergent collective computational abilities,'' \emph{Proc. National Academy of Sciences}, vol.~79, no.~8, pp.~2554--2558, 1982.
+\bibitem{kingma2015} D. P. Kingma y J. Ba, ``Adam: A method for stochastic optimization,'' en \emph{Proc. ICLR}, 2015.
+\bibitem{kohonen1990} T. Kohonen, ``The self-organizing map,'' \emph{Proceedings of the IEEE}, vol.~78, no.~9, pp.~1464--1480, 1990.
+\bibitem{moody1989} J. Moody y C. J. Darken, ``Fast learning in networks of locally-tuned processing units,'' \emph{Neural Computation}, vol.~1, no.~2, pp.~281--294, 1989.
+\bibitem{paszke2019} A. Paszke et al., ``PyTorch: An imperative style, high-performance deep learning library,'' en \emph{NeurIPS 32}, 2019, pp.~8024--8035.
+\bibitem{rumelhart1986} D. E. Rumelhart, G. E. Hinton y R. J. Williams, ``Learning representations by back-propagating errors,'' \emph{Nature}, vol.~323, pp.~533--536, 1986.
+\end{thebibliography}
+}
+
+\noindent\textbf{Anexos.} A: matriz comparativa de RNA. B: bitácora. C: roles rotativos. D: archivos reproducibles y enlace. E: declaración de IA generativa, datos sintéticos y autoría. El ensayo individual sobre redes recurrentes se entrega por separado en el editor de Academy Unisur.
+
+% ======================= ANEXOS =======================
+\clearpage
+\newgeometry{margin=1.5cm}
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\begin{landscape}
+\section{Matriz comparativa de paradigmas de RNA}
+{\footnotesize La fila sombreada es el mecanismo seleccionado. Los criterios de selección están en la sección 2 y en la hoja «Criterios» de \texttt{matriz\_RNA.xlsx}.\par}
+{\scriptsize
+\setlength{\LTleft}{0pt}\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{|L{2.4cm}|L{3.3cm}|L{2.7cm}|L{2.7cm}|L{2.8cm}|L{3.3cm}|L{3.3cm}|L{2.0cm}|}
+\hline
+\rowcolor{cab}\textbf{Paradigma} & \textbf{Principio} & \textbf{Aprendizaje} & \textbf{Aplicación} & \textbf{Ventaja} & \textbf{Restricción} & \textbf{Vínculo con el reto} & \textbf{Decisión P2} \\ \hline
+\endhead
+\input{matriz_rows.tex}
+\end{longtable}
+}
+\end{landscape}
+\restoregeometry
+
+\section{Bitácora (resumen)}
+La bitácora completa está en \texttt{bitacora.md}. Contiene la retroalimentación incorporada (R-01 a R-05), los cambios de protocolo (CP-01 a CP-07), las ejecuciones (E-01 a E-04) y las desviaciones u observaciones (D-01 a D-05).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|l|L{12.6cm}|}
+\hline
+\rowcolor{cab}\textbf{ID} & \textbf{Registro} \\ \hline
+E-01 & 4 condiciones $\times$ 5 semillas; sin fallos numéricos; unos 80 s en CPU. \\ \hline
+E-02 & Réplica completa: métricas idénticas; los tiempos varían $\pm$0.3 s por modelo. \\ \hline
+D-01 & Las métricas de prueba del script de P1 v1.0 no se usaron para decidir; la prueba se reserva para P3. \\ \hline
+D-02 & Las RBF agotaron las 200 épocas en 9 de 10 corridas; no se amplió el presupuesto. \\ \hline
+D-03 & La regresión logística es determinista: DE = 0 entre semillas. \\ \hline
+D-05 & Solo el 1.1\,\% de los estudiantes de entrenamiento duerme más de 9 h: límite de extrapolación. \\ \hline
+\end{tabular}
+\end{table}
+
+\section{Roles rotativos}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|L{4.2cm}|L{3.4cm}|L{3.4cm}|L{3.4cm}|}
+\hline
+\rowcolor{cab}\textbf{Integrante} & \textbf{P1} & \textbf{P2} & \textbf{P3 (previsto)} \\ \hline
+Agustín Armando Galindo Ozuna & \pend{rol} & \pend{rol} & \pend{rol} \\ \hline
+Daniel G. Cantón-Puerto & \pend{rol} & \pend{rol} & \pend{rol} \\ \hline
+\pend{Integrante 3} & \pend{rol} & \pend{rol} & \pend{rol} \\ \hline
+\end{tabular}
+\end{table}
+\noindent Cada integrante debe ocupar los tres roles (Investigación, Ingeniería y Validación) a lo largo del seminario.
+
+\section{Archivos reproducibles}
+\begin{itemize}
+  \item \texttt{PoC\_v2\_aprobacion\_RBF.ipynb}: notebook v2.0 ejecutado.
+  \item \texttt{codigo/poc\_v2.py} y \texttt{codigo/run\_experimentos.py}: PoC y experimento completo.
+  \item \texttt{resultados/*.csv} y \texttt{entorno.json}: resultados por semilla, resumen, diferencias pareadas, curvas y entorno.
+  \item \texttt{matriz/matriz\_RNA.xlsx} y \texttt{.csv}: matriz de RNA y criterios.
+  \item \texttt{bitacora.md}, \texttt{README.md}, \texttt{requirements.txt}.
+  \item Enlace a los anexos: \pend{URL del repositorio o carpeta compartida}.
+\end{itemize}
+
+\section{Declaración de IA generativa, datos sintéticos y autoría}
+\textbf{IA generativa.} El equipo usó un asistente de IA generativa (Claude, de Anthropic) como apoyo para escribir el código, generar la matriz comparativa y redactar borradores de este documento. El equipo revisó, ejecutó y verificó el código, los resultados y las referencias, y asume la responsabilidad del contenido. \textbf{Datos.} Todos los datos son sintéticos, generados por código con semilla fija. No se usaron datos personales ni confidenciales. \textbf{Autoría.} El documento es trabajo colectivo del equipo \pend{XX}. El ensayo sobre redes recurrentes es individual y se entrega por separado. \textbf{Licencia:} CC BY 4.0.
+
+\end{document}

@@ -1,0 +1,26 @@
+{
+  "python": "3.13.18",
+  "torch": "2.15.0+cu132",
+  "sklearn": "1.9.1",
+  "numpy": "2.5.3",
+  "sistema": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "cpu_hilos_torch": 1,
+  "procesador": "x86_64",
+  "semilla_datos": 42,
+  "semillas_modelo": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "presupuesto": {
+    "epocas_max": 200,
+    "paciencia": 15,
+    "lote": 64,
+    "lr": 0.001,
+    "weight_decay": 0.0001
+  },
+  "k_centros": 96,
+  "tiempo_total_s": 74.4
+}

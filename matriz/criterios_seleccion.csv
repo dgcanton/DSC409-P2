@@ -1,0 +1,6 @@
+﻿Criterio,Cumplen,No cumplen o lo hacen parcialmente
+Supervisado y con salida probabilística,"MLP, RBF","LVQ, contrapropagación (salida no probabilística)"
+Aplicable a un vector tabular estático de 6 variables,"MLP, RBF, LVQ, SOM",Recurrente (requiere secuencias)
+Puede representar el efecto no monótono del sueño,"MLP, RBF",Regresión logística (lineal)
+Implementable en PyTorch con CPU ordinaria y el mismo presupuesto,"MLP, RBF, LVQ","RBM, ART (más costosos o poco estandarizados)"
+Contraste conceptual con la MLP de P1,RBF (unidades locales frente a globales),—
