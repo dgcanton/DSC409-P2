@@ -1,0 +1,3 @@
+comparacion,metrica,dif,ic95_inf,ic95_sup
+C2_MLP - C1_LR,AUC-ROC (prob. promedio de 5 semillas),0.0319,0.0193,0.0460
+C4_RBF_adapt - C2_MLP,AUC-ROC (prob. promedio de 5 semillas),0.0013,-0.0058,0.0089

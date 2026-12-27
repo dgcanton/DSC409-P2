@@ -1,0 +1,6 @@
+{
+  "errores_irreducibles_bayes": 96,
+  "errores_mlp_semilla_promedio": 105,
+  "errores_mlp_donde_bayes_acierta": 16,
+  "n_prueba": 450
+}

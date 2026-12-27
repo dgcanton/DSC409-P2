@@ -1,0 +1,4 @@
+config_v3.json congelado el 2026-12-19T16:44:42+00:00
+SHA-256 config_v3.json: 9056f87ad933326ce3ad019fa16d99aa3282140bf3e522fd69b6c0412f32a795
+SHA-256 poc_v2.py:      4a744a499de3e783ea7840ecceefb4a60fa3937cf28cc588ae2ca1836d41b089
+SHA-256 datos de prueba: 84a50b6b0b0e84ceec36e142893c3b9f2f5a5d0cb40a4aabd13d842ef46313c6

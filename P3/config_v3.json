@@ -1,0 +1,88 @@
+{
+  "version_artefacto": "3.0",
+  "fecha_congelamiento_utc": "2026-12-19T16:44:42+00:00",
+  "entorno": {
+    "python": "3.13.18",
+    "torch": "2.15.0+cu132",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "pandas": "3.0.5",
+    "sistema": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+    "hilos_torch": 1,
+    "gpu": false
+  },
+  "codigo": {
+    "poc_v2.py_sha256": "4a744a499de3e783ea7840ecceefb4a60fa3937cf28cc588ae2ca1836d41b089"
+  },
+  "datos": {
+    "generador": "poc_v2.generar_datos (Ec. 1)",
+    "n": 3000,
+    "semilla_datos": 42,
+    "particion": "70/15/15 estratificada (random_state=42)",
+    "n_entrenamiento": 2100,
+    "n_validacion": 450,
+    "n_prueba": 450,
+    "sha256_entrenamiento": "22985b3a149002be6e2617a3c1af57be78b35ecc4019752ede8517e823470181",
+    "sha256_validacion": "45ce209e3c0edc0c4726620040c73d42c23d537643db95164fe55626e3ce3f00",
+    "sha256_prueba": "84a50b6b0b0e84ceec36e142893c3b9f2f5a5d0cb40a4aabd13d842ef46313c6"
+  },
+  "condiciones": {
+    "C1_LR": "LogisticRegression(L2, C=1, lbfgs, max_iter=1000) - base lineal",
+    "C2_MLP": "MLP 6-32-16-1, ReLU, dropout 0.2 (769 parámetros) - propuesta de P1",
+    "C3_RBF_fijo": "RBF 96 centros k-means fijos (97 entrenables) - ablación de C4",
+    "C4_RBF_adapt": "RBF 96 centros adaptativos (769 entrenables) - propuesta de P2"
+  },
+  "hiperparametros_redes": {
+    "epocas_max": 200,
+    "paciencia": 15,
+    "lote": 64,
+    "lr": 0.001,
+    "weight_decay": 0.0001
+  },
+  "k_centros": 96,
+  "semillas_modelo": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "entrenamiento_final": "Solo con entrenamiento (2100); parada temprana con validación (450). Sin reentrenar con validación.",
+  "umbral": {
+    "primario": 0.5,
+    "secundario": "Por condición: umbral que maximiza el F1 macro en predicciones fuera de pliegue de una validación cruzada estratificada de 5 pliegues SOBRE EL ENTRENAMIENTO (semilla 1; parada temprana con el conjunto de validación). Rejilla 0.30-0.70, paso 0.01."
+  },
+  "protocolo_prueba": {
+    "uso": "Una sola evaluación de los modelos congelados; ningún resultado de prueba modifica modelos ni umbrales.",
+    "metrica_principal": "F1 macro con umbral 0.5",
+    "metricas_secundarias": [
+      "exactitud",
+      "precision/recall 'reprueba'",
+      "AUC-ROC",
+      "PR-AUC 'reprueba'",
+      "Brier",
+      "F1 macro con umbral de CV",
+      "falsas alarmas",
+      "riesgo no detectado"
+    ],
+    "comparacion_primaria": "C2_MLP - C1_LR (H1 de P1)",
+    "comparacion_secundaria": "C4_RBF_adapt - C2_MLP (H1-P2)",
+    "dispersion": "media y DE de 5 semillas",
+    "inferencia": "IC 95 % bootstrap pareado sobre los estudiantes de prueba (2000 réplicas, semilla 2026) de la diferencia del F1 macro promedio de las 5 semillas",
+    "regla_decision": "confirmada si el IC 95 % queda por encima de 0; refutada si queda por debajo de 0; inconclusa si incluye el 0",
+    "referencia": "Techo de Bayes: clasificar con la probabilidad verdadera del generador (umbral 0.5)",
+    "fallos": "Se reportan al menos dos ejemplos: un error irreducible (ruido Bernoulli) y un error del modelo."
+  },
+  "analisis_de_limites": {
+    "validacion": [
+      "curva de aprendizaje (25/50/100 % del entrenamiento)",
+      "ablación de horas_sueno",
+      "sensibilidad del presupuesto de la RBF (600 épocas, tasa 3e-3)"
+    ],
+    "prueba_post_hoc": [
+      "perturbación gaussiana de variables autorreportadas (estudio, sueño, participación)"
+    ],
+    "nota": "Los análisis post hoc en prueba son descriptivos y no modifican ninguna decisión."
+  }
+}

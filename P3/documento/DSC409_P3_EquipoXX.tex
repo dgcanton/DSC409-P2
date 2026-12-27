@@ -1,0 +1,311 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,float}
+\usepackage{array,booktabs,tabularx}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{tit}{HTML}{1F4E5F}
+\definecolor{cab}{HTML}{EEF3F5}
+\definecolor{obs}{HTML}{F4F7F2}
+\captionsetup{labelsep=period,font={small},labelfont={bf},justification=raggedright,singlelinecheck=false,skip=3pt}
+\setlist{nosep,leftmargin=1.3em}
+\setlength{\textfloatsep}{8pt}\setlength{\intextsep}{6pt}\setlength{\floatsep}{6pt}
+\setlength{\parindent}{1.1em}
+\renewcommand{\arraystretch}{1.12}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\normalsize\bfseries\scshape\color{tit}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{9pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\etq}[1]{\textsc{#1}:}
+
+\begin{document}
+
+% =========================== PORTADA ===========================
+\begin{titlepage}
+\centering
+{\large Universidad del Sur\par}
+{\normalsize Doctorado en Sistemas Computacionales\par}
+{\normalsize Seminario de Redes Neuronales (DSC409) · Modalidad virtual\par}
+{\small Línea institucional: sistemas inteligentes para crear organizaciones inteligentes\par}
+\vspace{2cm}
+{\large\color{tit} P3. Artefacto reproducible y defensa científica\par}
+\vspace{0.7cm}
+{\LARGE\bfseries\color{tit} Unidades locales frente a globales para la alerta temprana de reprobación:\\[3pt] validación independiente de redes RBF y MLP con datos sintéticos controlados\par}
+\vspace{1.8cm}
+\begin{tabular}{rl}
+\textbf{Integrantes:} & Agustín Armando Galindo Ozuna \\ & Daniel G. Cantón-Puerto \\ & Eduardo Mendez Villuendas \\[2pt]
+\textbf{Docente:} & Dr. Jose Alejandro Concha Uicab \\[2pt]
+\textbf{Fecha:} & 28 de diciembre de 2026 \\[2pt]
+\textbf{Versión:} & Artículo 1.0 · Artefacto v3.0 (continuación de P1 v1.0 y P2 v2.0) \\[2pt]
+\textbf{Repositorio:} & \url{https://github.com/dgcanton/DSC409-P2/tree/entrega-p2/P3} \\
+\end{tabular}
+\vfill
+{\small Datos 100\,\% sintéticos; sin datos personales ni confidenciales. Uso de IA generativa declarado en la sección VII.\par}
+\end{titlepage}
+
+% =========================== RESUMEN ===========================
+\begin{center}
+{\large\bfseries\color{tit} Unidades locales frente a globales para la alerta temprana de reprobación: validación independiente de redes RBF y MLP con datos sintéticos controlados\par}
+\vspace{4pt}
+{\small Agustín Armando Galindo Ozuna, Daniel G. Cantón-Puerto y Eduardo Mendez Villuendas · Universidad del Sur\par}
+\end{center}
+
+\noindent\textbf{\textit{Resumen}---}Se evalúa si las redes neuronales mejoran la identificación temprana de estudiantes en riesgo de reprobar frente a un modelo lineal, y si las unidades locales de una red de funciones de base radial (RBF) superan a las unidades globales de un perceptrón multicapa (MLP) con el mismo presupuesto. Se usa un generador sintético de 3\,000 estudiantes con seis indicadores y efectos no lineales conocidos, lo que permite calcular un techo de Bayes. Se comparan cuatro condiciones (regresión logística, MLP 6--32--16--1, RBF con centros fijos y RBF adaptativa, 769 parámetros en las redes) con cinco semillas, una configuración congelada antes de abrir la prueba y una prueba reservada de 450 casos evaluada una sola vez. En prueba, la MLP supera a la regresión logística en F1-score macro en las cinco semillas (0.760 frente a 0.742), pero el IC 95\,\% bootstrap de la diferencia incluye el cero ($+0.018$ [$-0.005$, $+0.041]$): la hipótesis principal queda \emph{inconclusa}. En un análisis post hoc, la MLP ordena mejor por riesgo (AUC-ROC $+0.032$ [$+0.019$, $+0.046$]). Las variantes RBF son equivalentes a la MLP. La ablación atribuye la ventaja no lineal al efecto del sueño. El 85\,\% de los errores de la MLP coinciden con errores del clasificador de Bayes, es decir, son ruido irreducible. La contribución es metodológica: una comparación controlada, reproducible y auditada que delimita cuánto pueden aportar las redes en este tipo de alerta temprana.
+
+\vspace{3pt}
+\noindent\textbf{\textit{Términos índice}---}Alerta temprana, analítica del aprendizaje, perceptrón multicapa, funciones de base radial, reproducibilidad, techo de Bayes.
+
+% =========================== I ===========================
+\section{Introducción}
+
+La reprobación antecede al rezago y al abandono escolar, y suele detectarse cuando ya queda poco margen para intervenir. Las instituciones registran durante el curso indicadores que la anticipan (asistencia, entregas, participación, antecedente académico y hábitos), pero su relación con el resultado no es necesariamente lineal. En una organización que aprende de sus datos, un sistema de alerta temprana debe ordenar a los estudiantes por riesgo para asignar unas horas de tutoría limitadas \cite{romero2010}.
+
+\textbf{Pregunta.} ¿En qué medida una red neuronal no lineal mejora la predicción de la aprobación de un curso frente a una regresión logística, usando indicadores académicos y de hábitos de estudio?
+
+\textbf{Brecha.} La literatura reporta muchos predictores de desempeño con diseños heterogéneos, a menudo con una sola partición, sin varianza entre ejecuciones y sin una referencia de lo que es alcanzable \cite{hellas2018,shahiri2015,bouthillier2021}. Faltan comparaciones controladas, con igual presupuesto, que separen la ganancia del modelo del ruido irreducible de los datos.
+
+\textbf{Hipótesis.} H1 (P1): la MLP obtiene un F1-score macro superior al de la regresión logística en la prueba reservada. H1-P2: con igual presupuesto de parámetros y entrenamiento, una RBF adaptativa supera a la MLP. Las hipótesis nulas correspondientes postulan ausencia de diferencia relevante.
+
+\textbf{Objetivos.} (1) Congelar y validar en datos reservados las configuraciones de P1 y P2. (2) Cuantificar la dispersión, los fallos y la distancia al techo de Bayes. (3) Analizar sensibilidad, ablación, perturbación y costo de cómputo. (4) Auditar la reproducibilidad del artefacto.
+
+\textbf{Contribuciones.} (a) Un protocolo de comparación con presupuesto igualado, configuración congelada por \emph{hash} y una prueba de un solo uso. (b) Evidencia de que, en este escenario, la ventaja de las redes aparece en el ordenamiento por riesgo y no en el F1 con umbral fijo. (c) Una descomposición de los errores en irreducibles y atribuibles al modelo. (d) Un artefacto reproducible con demostración y huella de verificación.
+
+% =========================== II ===========================
+\section{Fundamentos y trabajos relacionados}
+
+\textbf{Unidades globales.} El perceptrón multicapa con activaciones no lineales aproxima una clase amplia de funciones \cite{cybenko1989,hornik1989} y se entrena por retropropagación \cite{rumelhart1986}. Con ReLU, cada unidad oculta define un semiplano que afecta a todo el espacio de entrada, de modo que la frontera de decisión se construye combinando regiones globales.
+
+\textbf{Unidades locales.} Una red RBF calcula $\phi_k(\mathbf{x})=\exp(-\lVert\mathbf{x}-\mathbf{c}_k\rVert^2/2\sigma_k^2)$ y combina linealmente esas activaciones \cite{broomhead1988}. También es un aproximador universal \cite{park1991}. Puede entrenarse en dos etapas (centros por agrupamiento y pesos de salida) o de forma conjunta \cite{moody1989}. Su respuesta local la hace atractiva para efectos no monótonos, pero el número de centros necesario crece con la dimensión \cite{haykin2009}.
+
+\textbf{Predicción del desempeño estudiantil.} La minería de datos educativos sitúa esta predicción como tarea central \cite{romero2010}. Kotsiantis et al.\ \cite{kotsiantis2004} y Cortez y Silva \cite{cortez2008} anticipan el riesgo con varios algoritmos, incluidas las redes neuronales. Las revisiones señalan como predictores frecuentes el promedio previo, la asistencia y las evaluaciones internas, y advierten sobre la falta de comparabilidad entre estudios \cite{hellas2018,shahiri2015}.
+
+\textbf{Evaluación rigurosa.} Comparar clasificadores exige pruebas que consideren la variabilidad del muestreo \cite{dietterich1998}. La varianza entre semillas puede ser comparable a las diferencias reportadas \cite{bouthillier2021}. Se usan intervalos bootstrap \cite{efron1993} y la puntuación de Brier para valorar las probabilidades \cite{brier1950}. El trabajo presente añade a esa práctica un techo de Bayes conocido, que solo existe porque los datos son sintéticos.
+
+% =========================== III ===========================
+\section{Metodología y propuesta}
+
+\subsection{Datos}
+Un generador fija seis variables por estudiante con distribuciones acotadas: horas de estudio ($E$), asistencia ($A$), promedio previo ($P$), tareas entregadas ($T$), participación ($C$) y horas de sueño ($S$). La etiqueta sigue $y\sim\text{Bernoulli}(\sigma(z))$, con
+\begin{equation}
+\begin{aligned} z ={}& 0.18(E-9)+0.05(A-80)+0.90(P-7.5)+0.03(T-70)+0.15(C-2)\\ &-0.45(S-7.5)^2+0.004(E-9)(A-80)+0.6 .\end{aligned}
+\label{eq:z}
+\end{equation}
+El término cuadrático y el producto introducen un efecto en U invertida del sueño y una interacción entre estudio y asistencia. Se generan $n=3\,000$ estudiantes (semilla 42; 49.9\,\% aprueban). La partición estratificada es 70/15/15: entrenamiento (2\,100), validación (450) y prueba (450). El escalado se ajusta solo con entrenamiento. Como $\sigma(z)$ es conocida, el clasificador de Bayes ($\hat y = 1$ si $\sigma(z)\ge 0.5$) da el desempeño máximo alcanzable.
+
+\subsection{Modelos comparados}
+\begin{table}[H]
+\centering\small
+\caption{Condiciones. Las redes comparten el bucle de entrenamiento y el presupuesto.}
+\label{tab:cond}
+\begin{tabular}{|l|L{5.6cm}|c|L{6.2cm}|}
+\hline\rowcolor{cab}
+\textbf{ID} & \textbf{Modelo} & \textbf{Parám.} & \textbf{Papel} \\ \hline
+C1 & Regresión logística (L2, $C=1$, L-BFGS) & 7 & Base lineal de P1 \\ \hline
+C2 & MLP 6--32--16--1, ReLU, \emph{dropout} 0.2 & 769 & Propuesta de P1 \\ \hline
+C3 & RBF, 96 centros k-means fijos & 97 (+672 fijos) & Ablación de C4: sin adaptación de centros \\ \hline
+C4 & RBF adaptativa, 96 centros y anchos & 769 & Propuesta de P2 \\ \hline
+\end{tabular}
+\end{table}
+
+\noindent Todas las redes usan entropía cruzada binaria, Adam \cite{kingma2015} con tasa de $10^{-3}$ y \emph{weight decay} de $10^{-4}$, lotes de 64, un máximo de 200 épocas y parada temprana con paciencia de 15 épocas sobre la pérdida de validación. Se implementaron en PyTorch \cite{paszke2019}. Cada red se entrena con cinco semillas (1--5), que controlan la inicialización, el orden de los lotes, el \emph{dropout} y k-means. En la RBF, los anchos se inicializan con la distancia media a los dos centros más próximos.
+
+\subsection{Decisiones acumuladas P1--P2}
+P1 fijó la pregunta, los datos, la partición, la métrica principal (F1-score macro) y la base lineal. P2 incorporó cinco semillas, el presupuesto igualado, las variantes RBF y la exclusión explícita de la prueba en el código. También pospuso el ajuste del umbral para evitar una estimación optimista. En validación, P2 observó que ninguna RBF superaba a la MLP en F1 macro (C4: $-0.004$ [$-0.014$, $+0.006$]) y que la regresión logística tenía el F1 más alto con umbral 0.5 (0.753), pero el AUC más bajo (0.817).
+
+\subsection{Congelamiento y protocolo de prueba}
+Antes de abrir la prueba se escribió \texttt{config\_v3.json}, con las versiones, los hiperparámetros, las semillas, los \emph{hashes} SHA-256 del código de modelos y de cada partición, y la regla de decisión. Su propio \emph{hash} quedó registrado; el script de evaluación se niega a correr si el archivo o el código cambian. El protocolo es el siguiente:
+\begin{itemize}
+\item \textbf{Una sola evaluación.} Los modelos finales se entrenan solo con el conjunto de entrenamiento, con parada temprana en validación, y se evalúan una vez.
+\item \textbf{Métrica principal.} F1 macro con umbral 0.5. Como métrica secundaria, el F1 con un umbral por condición elegido mediante validación cruzada de 5 pliegues \emph{dentro del entrenamiento}.
+\item \textbf{Inferencia.} IC 95\,\% bootstrap pareado (2\,000 réplicas sobre los estudiantes de prueba) de la diferencia del F1 promedio de las cinco semillas.
+\item \textbf{Regla de decisión.} La hipótesis se considera \emph{confirmada} si el IC queda por encima de 0, \emph{refutada} si queda por debajo e \emph{inconclusa} si incluye el 0.
+\end{itemize}
+
+\subsection{Análisis de límites}
+Después de la evaluación principal, y sin modificar ninguna decisión, se realizaron cinco análisis: una curva de aprendizaje (25, 50 y 100\,\% del entrenamiento), una ablación de la variable de sueño, la sensibilidad del presupuesto de la RBF (600 épocas, tasa $3\cdot10^{-3}$), una perturbación gaussiana post hoc de las variables autorreportadas en la prueba y la medición del costo de cómputo. El entorno fue Python 3.13, PyTorch 2.15 y scikit-learn 1.9 sobre una CPU x86-64 de 2 núcleos, sin GPU.
+
+% =========================== IV ===========================
+\section{Resultados finales}
+
+\subsection{Prueba reservada}
+\begin{table}[H]
+\centering\small
+\caption{Prueba reservada ($n=450$): media $\pm$ DE de 5 semillas. FA: falsas alarmas; ND: estudiantes en riesgo no detectados; $u$: umbral de CV.}
+\label{tab:prueba}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|c|c|c|c|c|}
+\hline\rowcolor{cab}
+\textbf{Condición} & \textbf{F1 macro} & \textbf{AUC-ROC} & \textbf{PR-AUC rep.} & \textbf{Brier} & \textbf{F1 ($u$ CV)} & \textbf{FA} & \textbf{ND} \\ \hline
+C1 Logística & $0.742\pm0.000$ & 0.832 & 0.839 & 0.168 & 0.739 (0.52) & 63.0 & 53.0 \\ \hline
+C2 MLP & $0.760\pm0.007$ & $0.864\pm0.003$ & 0.871 & 0.152 & 0.761 (0.51) & 62.8 & 45.0 \\ \hline
+C3 RBF fija & $0.767\pm0.005$ & $0.862\pm0.001$ & 0.868 & 0.152 & 0.772 (0.49) & 57.8 & 46.8 \\ \hline
+C4 RBF adapt. & $0.765\pm0.002$ & $0.865\pm0.001$ & 0.873 & 0.150 & 0.758 (0.54) & 57.8 & 48.0 \\ \hline
+\rowcolor{obs}Techo de Bayes & 0.787 & 0.881 & 0.887 & 0.141 & --- & 51 & 45 \\ \hline
+\end{tabular}
+\end{table}
+
+\noindent\etq{Observado} las tres redes superan a la regresión logística en todas las métricas de la Tabla~\ref{tab:prueba} y quedan a 0.019--0.027 del techo de Bayes en F1 macro y a 0.016--0.019 en AUC-ROC. El orden de F1 se invirtió respecto de validación: la regresión logística pasó del primer lugar (0.753) al último (0.742), y las RBF, del último al primero (Fig.~\ref{fig:prueba}). Las cifras de AUC-ROC son mayores en prueba que en validación para todas las condiciones, lo que indica que esa partición es, por azar, más fácil de ordenar. El umbral elegido por CV quedó entre 0.49 y 0.54 y no cambió ninguna conclusión.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\textwidth]{../figuras/p3_fig1_prueba.png}
+\caption{Desempeño en prueba (círculos, media $\pm$ DE de 5 semillas) frente a validación (rombos vacíos). La línea discontinua es el techo de Bayes.}
+\label{fig:prueba}
+\end{figure}
+
+\subsection{Comparaciones e hipótesis}
+\begin{table}[H]
+\centering\small
+\caption{Diferencias de F1 macro en prueba con IC 95\,\% bootstrap pareado y decisión preregistrada.}
+\label{tab:comp}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|l|c|c|c|}
+\hline\rowcolor{cab}
+\textbf{Comparación} & \textbf{Tipo} & \textbf{$\Delta$F1 [IC 95\,\%]} & \textbf{Semillas a favor} & \textbf{Decisión} \\ \hline
+C2 MLP $-$ C1 Logística & Primaria (H1) & $+0.018$ [$-0.005$, $+0.041$] & 5 de 5 & Inconclusa \\ \hline
+C4 RBF adapt. $-$ C2 MLP & Secundaria (H1-P2) & $+0.005$ [$-0.013$, $+0.022$] & 4 de 5 & Inconclusa \\ \hline
+C3 RBF fija $-$ C2 MLP & Exploratoria & $+0.007$ [$-0.008$, $+0.024$] & 4 de 5 & Inconclusa \\ \hline
+C4 RBF adapt. $-$ C1 Logística & Exploratoria & $+0.023$ [$-0.002$, $+0.047$] & 5 de 5 & Inconclusa \\ \hline
+\end{tabular}
+\end{table}
+
+\noindent\etq{Observado} ninguna comparación de F1 alcanza la regla de confirmación (Tabla~\ref{tab:comp}, Fig.~\ref{fig:comp}). El ancho de los intervalos ($\approx$0.045) es mayor que cualquier diferencia observada. En AUC-ROC, un análisis post hoc no preregistrado da para C2 $-$ C1 una diferencia de $+0.032$ [$+0.019$, $+0.046$], con un intervalo que excluye el cero, y para C4 $-$ C2 una de $+0.001$ [$-0.006$, $+0.009$].
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{../figuras/p3_fig2_comparaciones.png}
+\caption{Diferencias en prueba con IC 95\,\% bootstrap. Los círculos son comparaciones preregistradas (F1 macro); los cuadrados, análisis post hoc (AUC-ROC).}
+\label{fig:comp}
+\end{figure}
+
+\subsection{Dispersión}
+La MLP es la condición más sensible a la semilla (F1 entre 0.751 y 0.771; DE 0.007). La RBF adaptativa es la más estable (DE 0.002), igual que en validación. La regresión logística es determinista. La DE entre semillas ($\le$0.009) es menor que la variabilidad por muestreo de la prueba, que en el bootstrap tiene una DE aproximada de 0.020. Por eso el factor que limita las conclusiones es el tamaño de la prueba, no la inicialización.
+
+\subsection{Fallos}
+El clasificador de Bayes comete 96 errores de 450 (21.3\,\%). La MLP, promediando sus 5 semillas, comete 105, y 89 de ellos (85\,\%) coinciden con errores de Bayes. Solo 16 errores son atribuibles al modelo. Dos ejemplos ilustran ambos tipos:
+\begin{itemize}
+\item \textbf{Error irreducible.} Un estudiante con asistencia del 98\,\%, promedio previo de 9.4, 93\,\% de tareas entregadas y 7.4 h de sueño tiene una probabilidad verdadera de aprobar de 0.96, y reprobó. Todos los modelos le asignaron más de 0.82 de probabilidad de aprobar. Ningún modelo puede evitar este error: proviene del sorteo de Bernoulli.
+\item \textbf{Error del modelo.} Un estudiante con 100\,\% de asistencia, promedio de 8.1 y \textbf{9.9 h de sueño} tiene una probabilidad verdadera de 0.37, y reprobó. La regresión logística le asignó 0.97 y la MLP, 0.85. Las RBF se acercaron más a la probabilidad verdadera (0.54 y 0.65), pero también fallaron. Solo el 1.1\,\% de los estudiantes de entrenamiento duerme más de 9 h. Es un error de extrapolación ya anticipado en P2, y es el único caso en que la respuesta local de la RBF, que tiende a la constante lejos de sus centros, se comporta mejor que las unidades globales.
+\end{itemize}
+
+\subsection{Límites, sensibilidad y cómputo}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figuras/p3_fig3_limites.png}
+\caption{(a) AUC-ROC en prueba con ruido gaussiano en estudio, sueño y participación (10 réplicas por nivel). (b) Curva de aprendizaje en validación. (c) Ablación de la variable de sueño en validación.}
+\label{fig:lim}
+\end{figure}
+
+\noindent\etq{Observado} cinco resultados (Fig.~\ref{fig:lim}):
+\begin{itemize}
+\item \textbf{Ablación.} Sin la variable de sueño, el AUC de la MLP cae 0.026 (de 0.832 a 0.806) y el de la regresión logística, 0.015. La ventaja de la MLP en AUC pasa de $+0.015$ a $+0.004$.
+\item \textbf{Perturbación.} Con ruido de 1 DE en las variables autorreportadas, todas las condiciones caen a un AUC de 0.77--0.78 y a un F1 de 0.69--0.70, y la ventaja de las redes casi desaparece.
+\item \textbf{Curva de aprendizaje.} Con 525 estudiantes, las tres condiciones quedan a menos de 0.011 de AUC entre sí. Las redes mejoran más con los datos que el modelo lineal.
+\item \textbf{Presupuesto de la RBF.} Con 600 épocas y tasa de $3\cdot10^{-3}$, la RBF adaptativa converge en unas 90 épocas (3.3 s), pero su F1 (0.744) y su AUC (0.828) en validación apenas cambian. El presupuesto de P2 no era la limitación.
+\item \textbf{Cómputo.} Todos los modelos ocupan menos de 6\,KB y predicen en menos de 0.13\,ms por estudiante en CPU. Entrenar toma 0.002\,s (C1), 2.0\,s (C2), 5.2\,s (C3) y 7.0\,s (C4).
+\end{itemize}
+
+\noindent Si el área de tutorías solo puede atender al 20\,\% de los estudiantes (los 90 con menor probabilidad de aprobar), la precisión entre los atendidos es del 91.1\,\% con la regresión logística, del 93.1\,\% con la MLP y del 94.4\,\% con el techo de Bayes. Equivale a unos dos estudiantes en riesgo más por cada 90 atendidos.
+
+% =========================== V ===========================
+\section{Discusión y amenazas a la validez}
+
+\textbf{Interpretación.} La evidencia es coherente con una ventaja moderada de las redes sobre el modelo lineal, concentrada en el ordenamiento por riesgo y explicada sobre todo por el efecto no monótono del sueño, como muestra la ablación. Esa ventaja no se traduce en un F1 significativamente mayor con umbral fijo: con 450 casos, el F1 dicotómico tiene más ruido que la señal buscada, y por eso el orden de F1 se invirtió entre validación y prueba. La hipótesis de que las unidades locales superarían a las globales no encuentra apoyo. Las RBF son equivalentes a la MLP dentro de $\pm$0.02 de F1 y $\pm$0.01 de AUC, más estables entre semillas y algo más prudentes al extrapolar. Como todas las redes quedan a unas 0.02 del techo de Bayes y el 85\,\% de sus errores son irreducibles, el margen para mejorar la arquitectura es estrecho. Mejorar la alerta dependería de mejores datos, no de redes más complejas.
+
+\textbf{Validez interna.} Los umbrales se eligieron sin ver la prueba y la configuración se congeló por \emph{hash}. Tras la evaluación solo se cambiaron etiquetas de texto en las tablas de salida, lo que quedó registrado en la bitácora. La partición de datos es una sola (semilla 42), así que la inversión del orden entre validación y prueba podría depender de ella.
+
+\textbf{Validez de constructo.} El F1 con umbral 0.5 no representa el costo real de una omisión frente a una falsa alarma. La precisión con capacidad limitada es una medida más cercana al uso organizacional, pero no se preregistró.
+
+\textbf{Validez de conclusión estadística.} Con $n=450$, la potencia para detectar diferencias de F1 de 0.02 es baja. Las comparaciones exploratorias y post hoc no se corrigieron por multiplicidad y deben leerse como descriptivas.
+
+\textbf{Validez externa.} Los datos provienen de una función elegida por el equipo. Las conclusiones indican qué tan bien cada modelo recupera esa función, no cómo se comportaría con estudiantes reales, cuyas variables autorreportadas tendrían sesgo y ruido. La perturbación sugiere que con ruido de 1 DE la ventaja de las redes se perdería.
+
+\textbf{Qué no se puede concluir.} No se puede afirmar que la MLP clasifique mejor que el modelo lineal en F1, ni que la RBF supere o empeore a la MLP. Tampoco se puede generalizar a otras poblaciones, ni usar estos modelos para decisiones individuales sobre estudiantes. La salida está pensada como apoyo a la decisión del tutor.
+
+\textbf{Aplicabilidad.} Para una coordinación académica, el resultado práctico es usar la probabilidad para \emph{ordenar} a los estudiantes y atender a los primeros según la capacidad disponible, sin aplicar un umbral fijo. El costo de cómputo es despreciable. El valor de la red frente a la regresión logística es pequeño, unos dos estudiantes más por cada 90 atendidos, y debe sopesarse frente a la interpretabilidad del modelo lineal.
+
+% =========================== VI ===========================
+\section{Conclusiones y trabajo futuro}
+
+\textbf{Hipótesis.} H1 (MLP frente a regresión logística, F1 macro) queda \textbf{inconclusa}: la MLP ganó en las 5 semillas, pero el IC 95\,\% incluye el cero. H1-P2 (RBF adaptativa frente a MLP) también queda \textbf{inconclusa}, con una diferencia cercana a cero. Por eso no se afirma la equivalencia sin una prueba formal.
+
+\textbf{Contribución sustentada.} En un escenario controlado con techo conocido, las redes neuronales recuperan la mayor parte de la señal alcanzable. Su ventaja sobre el modelo lineal aparece en el ordenamiento por riesgo y se debe al efecto no lineal del sueño. Unidades locales y globales rinden igual con el mismo presupuesto. El artefacto permite auditar cada paso.
+
+\textbf{Trabajo futuro.} (1) Replicar el estudio con varias semillas de datos y pruebas más grandes, y fijar a priori un margen de equivalencia. (2) Preregistrar una métrica de utilidad con capacidad limitada y costos asimétricos. (3) Pasar de un vector estático a secuencias semanales (GRU o LSTM) para una alerta más temprana. (4) Validar con datos institucionales reales bajo aprobación ética, con calibración y análisis de equidad por subgrupos.
+
+% =========================== VII ===========================
+\section{Referencias y disponibilidad}
+
+\textbf{Código y datos.} El artefacto v3.0 incluye el notebook, los scripts, la configuración congelada, los modelos, los CSV de resultados, las figuras, la demostración y el registro de reproducción. Los datos se regeneran con el código (semilla 42); no se distribuyen datos personales. Enlace: \url{https://github.com/dgcanton/DSC409-P2/tree/entrega-p2/P3}. Licencia: CC BY 4.0.
+
+\textbf{Declaración de IA generativa.} El equipo usó un asistente de IA generativa (Claude, de Anthropic) para escribir código, ejecutar análisis y redactar borradores. El equipo revisó, ejecutó y verificó el código, las cifras y las referencias, y asume la responsabilidad del contenido.
+
+
+{\small
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}
+\bibitem{bouthillier2021} X. Bouthillier et al., ``Accounting for variance in machine learning benchmarks,'' en \emph{Proc. MLSys}, vol.~3, 2021.
+\bibitem{brier1950} G. W. Brier, ``Verification of forecasts expressed in terms of probability,'' \emph{Monthly Weather Review}, vol.~78, no.~1, pp.~1--3, 1950.
+\bibitem{broomhead1988} D. S. Broomhead y D. Lowe, ``Multivariable functional interpolation and adaptive networks,'' \emph{Complex Systems}, vol.~2, pp.~321--355, 1988.
+\bibitem{cortez2008} P. Cortez y A. Silva, ``Using data mining to predict secondary school student performance,'' en \emph{Proc. FUBUTEC}, 2008, pp.~5--12.
+\bibitem{cybenko1989} G. Cybenko, ``Approximation by superpositions of a sigmoidal function,'' \emph{Math. Control Signals Syst.}, vol.~2, no.~4, pp.~303--314, 1989.
+\bibitem{dietterich1998} T. G. Dietterich, ``Approximate statistical tests for comparing supervised classification learning algorithms,'' \emph{Neural Computation}, vol.~10, no.~7, pp.~1895--1923, 1998.
+\bibitem{efron1993} B. Efron y R. J. Tibshirani, \emph{An Introduction to the Bootstrap}. Nueva York: Chapman \& Hall, 1993.
+\bibitem{haykin2009} S. Haykin, \emph{Neural Networks and Learning Machines}, 3.ª ed. Pearson, 2009.
+\bibitem{hellas2018} A. Hellas et al., ``Predicting academic performance: A systematic literature review,'' en \emph{Proc. ITiCSE Working Group Reports}, ACM, 2018.
+\bibitem{hornik1989} K. Hornik, M. Stinchcombe y H. White, ``Multilayer feedforward networks are universal approximators,'' \emph{Neural Networks}, vol.~2, no.~5, pp.~359--366, 1989.
+\bibitem{kingma2015} D. P. Kingma y J. Ba, ``Adam: A method for stochastic optimization,'' en \emph{Proc. ICLR}, 2015.
+\bibitem{kotsiantis2004} S. B. Kotsiantis, C. J. Pierrakeas y P. E. Pintelas, ``Predicting students' performance in distance learning using machine learning techniques,'' \emph{Appl. Artif. Intell.}, vol.~18, no.~5, pp.~411--426, 2004.
+\bibitem{moody1989} J. Moody y C. J. Darken, ``Fast learning in networks of locally-tuned processing units,'' \emph{Neural Computation}, vol.~1, no.~2, pp.~281--294, 1989.
+\bibitem{park1991} J. Park e I. W. Sandberg, ``Universal approximation using radial-basis-function networks,'' \emph{Neural Computation}, vol.~3, no.~2, pp.~246--257, 1991.
+\bibitem{paszke2019} A. Paszke et al., ``PyTorch: An imperative style, high-performance deep learning library,'' en \emph{NeurIPS 32}, 2019, pp.~8024--8035.
+\bibitem{romero2010} C. Romero y S. Ventura, ``Educational data mining: A review of the state of the art,'' \emph{IEEE Trans. Syst., Man, Cybern. C}, vol.~40, no.~6, pp.~601--618, 2010.
+\bibitem{rumelhart1986} D. E. Rumelhart, G. E. Hinton y R. J. Williams, ``Learning representations by back-propagating errors,'' \emph{Nature}, vol.~323, pp.~533--536, 1986.
+\bibitem{shahiri2015} A. M. Shahiri, W. Husain y N. A. Rashid, ``A review on predicting student's performance using data mining techniques,'' \emph{Procedia Computer Science}, vol.~72, pp.~414--422, 2015.
+\end{thebibliography}
+}
+
+% =========================== ANEXOS ===========================
+\clearpage
+\renewcommand{\thesection}{\Alph{section}}
+\setcounter{section}{0}
+\section{Informe de validación}
+\textbf{Configuración congelada.} \texttt{config\_v3.json} quedó congelado el 19/12/2026 a las 16:44:42 UTC.
+\begin{itemize}
+\item SHA-256 de la configuración: \texttt{9056f87a\ldots2a795}.
+\item SHA-256 del código de modelos (\texttt{poc\_v2.py}): \texttt{4a744a49\ldots41b089}, idéntico al de P2.
+\item SHA-256 del conjunto de prueba: \texttt{84a50b6b\ldots6313c6}.
+\end{itemize}
+La primera evaluación en prueba quedó sellada en \texttt{prueba\_evaluada.lock}.
+
+\textbf{Resultados por semilla} (F1 macro en prueba, umbral 0.5). C2 MLP: 0.762, 0.760, 0.751, 0.757 y 0.771. C1 Logística: 0.742 en las cinco semillas, porque es determinista. Los valores de todas las condiciones y métricas están en \texttt{resultados\_prueba.csv}.
+
+\textbf{Archivos del informe.}
+\begin{itemize}
+\item Resultados: \texttt{resumen\_prueba.csv}, \texttt{comparaciones\_prueba.csv},\\ \texttt{auc\_bootstrap\_prueba.csv} y \texttt{umbrales\_cv.json}.
+\item Fallos: \texttt{ejemplos\_fallo.csv} y \texttt{resumen\_fallos.json}.
+\item Límites: \texttt{limites\_resumen.csv}, \texttt{computo.csv} y \texttt{capacidad\_tutorias.csv}.
+\item Probabilidades: \texttt{probabilidades\_prueba.npy}.
+\end{itemize}
+
+\section{Registro de reproducción}
+\input{registro_reproduccion.tex}
+
+\section{Póster y defensa}
+\begin{itemize}
+\item Póster interactivo en Canva: \url{https://canva.link/zo7lahwdrovuwgm}. La versión en PDF se incluye en los anexos.
+\item Demostración: \texttt{python codigo/demo\_prediccion.py}.\\ Los ejemplos de fallo se reproducen con \texttt{-{}-fallo modelo} y \texttt{-{}-fallo irreducible}.
+\item El guion de defensa y las preguntas preparadas por integrante están en \texttt{Guion\_defensa\_P3.md}.
+\end{itemize}
+
+\end{document}

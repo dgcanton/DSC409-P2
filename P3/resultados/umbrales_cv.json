@@ -1,0 +1,18 @@
+{
+  "C1_LR": {
+    "umbral": 0.52,
+    "f1_macro_oof": 0.744477991419037
+  },
+  "C2_MLP": {
+    "umbral": 0.51,
+    "f1_macro_oof": 0.7478385594769823
+  },
+  "C3_RBF_fijo": {
+    "umbral": 0.49,
+    "f1_macro_oof": 0.744756116918751
+  },
+  "C4_RBF_adapt": {
+    "umbral": 0.54,
+    "f1_macro_oof": 0.7440075105685598
+  }
+}

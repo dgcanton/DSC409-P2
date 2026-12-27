@@ -1,0 +1,16 @@
+\textbf{Verificación técnica en entorno limpio.} Se realizó el 19/12/2026 entre las 16:57 y las 17:07 UTC, en un contenedor Linux x86-64 de 2 núcleos sin GPU.
+\begin{itemize}
+\item \textbf{Entorno.} Un \emph{venv} nuevo con Python 3.13.18 y \texttt{pip install -r requirements.txt} con versiones exactas. El \emph{pip freeze} completo está en los anexos.
+\item \textbf{Archivos de partida.} El notebook, el código, la configuración congelada y la huella de referencia, sin resultados, modelos ni figuras previos.
+\item \textbf{Ejecución.} \texttt{jupyter nbconvert --execute} terminó en 9.8 minutos sin errores.
+\item \textbf{Salida.} Las tres huellas SHA-256 de métricas (validación, prueba y comparaciones) \textbf{coinciden} con la referencia, y los recuentos de fallos, la curva de capacidad y los límites son idénticos.
+\end{itemize}
+
+\textbf{Discrepancias.}
+\begin{itemize}
+\item Los tiempos de entrenamiento varían con la carga de la máquina (por ejemplo, 11.2\,s frente a 7.2\,s para la RBF). No afectan a las métricas.
+\item \texttt{torch} se instaló desde PyPI en lugar del índice de CPU, con la misma versión.
+\item El análisis de capacidad se ejecutó por separado y dio una salida idéntica byte a byte.
+\end{itemize}
+
+\textbf{Auditoría del integrante.} Esta verificación automatizada no sustituye la auditoría del integrante distinto del autor principal. Su registro está en \texttt{reproduccion/registro\_reproduccion.md} (sección 2). Auditor asignado: Eduardo Mendez Villuendas (rol de Validación en P3). La fecha, el entorno y el resultado de las huellas de su ejecución se anotan en ese archivo.

@@ -1,0 +1,5 @@
+comparacion,tipo,dif_f1_macro,ic95_inf,ic95_sup,de_entre_semillas,semillas_a_favor,decision
+C2_MLP - C1_LR,primaria: H1 de P1,0.0179,-0.0046,0.0405,0.0073,5,inconclusa
+C4_RBF_adapt - C2_MLP,secundaria: H1-P2,0.0047,-0.0128,0.0222,0.0077,4,inconclusa
+C3_RBF_fijo - C2_MLP,exploratoria,0.0074,-0.0079,0.0235,0.0092,4,inconclusa
+C4_RBF_adapt - C1_LR,exploratoria,0.0227,-0.0023,0.0474,0.0019,5,inconclusa

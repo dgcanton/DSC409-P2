@@ -1,0 +1,5 @@
+condicion,tamano_kb,latencia_1_estudiante_ms,latencia_450_estudiantes_ms
+C1_LR,0.8389,0.1211,0.2305
+C2_MLP,6.0439,0.0662,0.1685
+C3_RBF_fijo,5.4717,0.0865,0.2238
+C4_RBF_adapt,5.4814,0.0772,0.2483

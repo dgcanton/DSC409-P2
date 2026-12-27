@@ -1,0 +1,3 @@
+tipo,indice_prueba,clase_real,p_verdadera,horas_estudio,asistencia,promedio_previo,tareas_entregadas,participacion,horas_sueno,p_C1_LR,p_C2_MLP,p_C3_RBF_fijo,p_C4_RBF_adapt
+irreducible (ruido del generador),90,reprueba,0.961,6.802,97.855,9.410,93.299,1.000,7.406,0.940,0.939,0.828,0.910
+error del modelo,256,reprueba,0.372,6.568,100.000,8.137,95.938,1.000,9.945,0.969,0.851,0.536,0.646

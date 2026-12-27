@@ -1,0 +1,6 @@
+condicion,f1_macro_mean,f1_macro_std,exactitud_mean,exactitud_std,precision_reprueba_mean,precision_reprueba_std,recall_reprueba_mean,recall_reprueba_std,auc_roc_mean,auc_roc_std,pr_auc_reprueba_mean,pr_auc_reprueba_std,brier_mean,brier_std,f1_macro_umbral_cv_mean,f1_macro_umbral_cv_std,falsas_alarmas_mean,falsas_alarmas_std,riesgo_no_detectado_mean,riesgo_no_detectado_std,umbral_cv
+C1_LR,0.7420,0.0000,0.7422,0.0000,0.7331,0.0000,0.7655,0.0000,0.8320,0.0000,0.8392,0.0000,0.1676,0.0000,0.7394,0.0000,63.0000,0.0000,53.0000,0.0000,0.5200
+C2_MLP,0.7600,0.0073,0.7604,0.0073,0.7424,0.0079,0.8009,0.0054,0.8636,0.0031,0.8705,0.0015,0.1516,0.0018,0.7611,0.0105,62.8000,2.2804,45.0000,1.2247,0.5100
+C3_RBF_fijo,0.7674,0.0046,0.7676,0.0046,0.7562,0.0063,0.7929,0.0079,0.8620,0.0006,0.8675,0.0011,0.1522,0.0003,0.7719,0.0061,57.8000,2.1679,46.8000,1.7889,0.4900
+C4_RBF_adapt,0.7647,0.0019,0.7649,0.0019,0.7549,0.0041,0.7876,0.0083,0.8654,0.0007,0.8734,0.0009,0.1502,0.0005,0.7583,0.0044,57.8000,1.7889,48.0000,1.8708,0.5400
+Bayes,0.7866,,0.7867,,0.7802,,0.8009,,0.8814,,0.8871,,0.1408,,,,51.0000,,45.0000,,
