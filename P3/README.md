@@ -36,6 +36,7 @@ Tiempo aproximado: 10–15 min en una CPU de 2 núcleos. Las métricas se reprod
 * `figuras/`: figuras de P2 y P3.
 * `reproduccion/`: referencia de huellas, `pip freeze` del entorno limpio y registro de reproducción.
 * `documento/`: fuente LaTeX del artículo.
+* `presentacion/`: presentación de PowerPoint y guion del video de 4 minutos.
 
 ## Resultado en una línea
 

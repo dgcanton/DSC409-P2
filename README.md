@@ -1,5 +1,7 @@
 # P2 · PoC v2.0 — Predicción temprana del riesgo de reprobación (RBF frente a MLP)
 
+> La entrega **P3** (artefacto v3.0, prueba reservada, artículo y presentación) está en la carpeta `P3/`.
+
 Laboratorio experimental de DSC409 a partir de P1 v1.0. **Todos los datos son sintéticos**; no hay datos personales.
 
 ## Contenido
